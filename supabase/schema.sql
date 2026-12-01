@@ -24,6 +24,7 @@ create table if not exists public.lunches (
   restaurant_name text not null,
   restaurant_address text not null,
   restaurant_url text,
+  restaurant_id uuid,
   meeting_point text not null,
   description text not null default '',
   offer_text text,
@@ -34,6 +35,43 @@ create table if not exists public.lunches (
   constraint lunches_max_participants_positive
     check (max_participants is null or max_participants > 0)
 );
+
+-- Egen historik. Sidan läser fortfarande restaurant_name, restaurant_address
+-- och restaurant_url på lunchen. Samma restaurang kan kopplas till flera luncher.
+-- restaurant_id är valfri, så befintliga luncher ligger kvar utan koppling.
+create table if not exists public.restaurants (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  address text,
+  website text,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint restaurants_name_length check (
+    char_length(name) between 1 and 120
+    and name = btrim(name)
+  )
+);
+
+alter table public.lunches add column if not exists restaurant_id uuid;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'lunches_restaurant_id_fkey'
+      and conrelid = 'public.lunches'::regclass
+  ) then
+    alter table public.lunches
+      add constraint lunches_restaurant_id_fkey
+      foreign key (restaurant_id) references public.restaurants (id)
+      on delete restrict;
+  end if;
+end $$;
+
+create index if not exists lunches_restaurant_id_idx
+  on public.lunches (restaurant_id);
 
 do $$
 begin
@@ -155,36 +193,72 @@ create trigger messages_set_updated_at
   before update on public.messages
   for each row execute function public.set_updated_at();
 
+drop trigger if exists restaurants_set_updated_at on public.restaurants;
+create trigger restaurants_set_updated_at
+  before update on public.restaurants
+  for each row execute function public.set_updated_at();
+
 create index if not exists lunches_published_date_idx
   on public.lunches (date)
   where status = 'published';
 
--- Bara lunch och antal aktiva anmälningar, per lunch_id. Inga namn eller e-postadresser.
+-- Antal aktiva anmälningar per lunch. Inga namn eller e-postadresser.
+-- lunch_date, restaurant_name och linked_restaurant_name ligger sist.
+-- create or replace kan bara lägga till kolumner på slutet, inte byta ordning.
+-- De tre sista kolumnerna är för Dashboard. Anon har bara grant på de två första.
 -- security_invoker false är avsiktligt: ägaren får räkna rader som anon inte får läsa.
 -- Avbokade rader (status = cancelled) räknas inte. Lunch A och Lunch B blandas inte.
 create or replace view public.lunch_registration_counts
 with (security_invoker = false) as
 select
   r.lunch_id,
-  count(*)::integer as registered_count
+  count(*)::integer as registered_count,
+  l.date as lunch_date,
+  l.restaurant_name,
+  rest.name as linked_restaurant_name
 from public.registrations r
 join public.lunches l on l.id = r.lunch_id
+left join public.restaurants rest on rest.id = l.restaurant_id
 where l.status = 'published'
   and r.status = 'registered'
-group by r.lunch_id;
+group by r.lunch_id, l.date, l.restaurant_name, rest.name;
+
+-- Dashboard-vy. Datumet lagras bara på lunchen och visas här bredvid anmälan.
+-- security_invoker true: vyn läser med anroparens rättigheter.
+-- Anon har ingen select-policy på registrations, så vyn ger inte anon någon läsning.
+create or replace view public.registrations_with_date
+with (security_invoker = true) as
+select
+  r.id,
+  r.lunch_id,
+  l.date as lunch_date,
+  r.name,
+  r.email,
+  r.joining_walk,
+  r.future_updates,
+  r.status,
+  r.created_at,
+  r.updated_at
+from public.registrations r
+join public.lunches l on l.id = r.lunch_id;
 
 alter table public.lunches enable row level security;
 alter table public.registrations enable row level security;
 alter table public.subscribers enable row level security;
 alter table public.messages enable row level security;
+alter table public.restaurants enable row level security;
 
 revoke all on public.lunches from public, anon, authenticated;
 revoke all on public.registrations from public, anon, authenticated;
 revoke all on public.subscribers from public, anon, authenticated;
 revoke all on public.messages from public, anon, authenticated;
+revoke all on public.restaurants from public, anon, authenticated;
+-- Ingen grant och ingen policy på restaurants. Anon kan varken läsa eller ändra registret.
 revoke all on public.lunch_registration_counts from public, anon, authenticated;
+revoke all on public.registrations_with_date from public, anon, authenticated;
 
 grant select on public.lunches to anon, authenticated;
+-- Bara id och antal till sidan. Datum och restaurangnamn stannar i Dashboard.
 grant select (lunch_id, registered_count) on public.lunch_registration_counts to anon, authenticated;
 
 -- status utelämnas. Default registered används. Anon kan inte skicka in en annan status.
