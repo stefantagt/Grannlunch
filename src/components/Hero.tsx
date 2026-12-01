@@ -1,6 +1,26 @@
+import { season } from "../season";
 import { HouseIcon, LunchIcon, NeighborsIcon, WalkIcon } from "./Icons";
 
-const heroPhoto = `${import.meta.env.BASE_URL}bjorkhaga/web/IMG_1778.jpg`;
+const photo = (file: string) => `${import.meta.env.BASE_URL}bjorkhaga/web/${file}`;
+
+const heroPhotos = {
+  original: photo("IMG_1778.jpg"),
+  lightSnow: photo("hero-winter-light.jpg"),
+  heavySnow: photo("hero-winter-heavy.jpg"),
+};
+
+if (season.winterBackground && typeof document !== "undefined") {
+  for (const src of [heroPhotos.heavySnow, heroPhotos.lightSnow]) {
+    if (document.head.querySelector(`link[data-hero-preload="${src}"]`)) continue;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = src;
+    link.setAttribute("fetchpriority", src === heroPhotos.heavySnow ? "high" : "low");
+    link.dataset.heroPreload = src;
+    document.head.appendChild(link);
+  }
+}
 
 const symbols = [
   { label: "Hemmakontor", Icon: HouseIcon },
@@ -13,7 +33,32 @@ export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-media" aria-hidden="true">
-        <img className="hero-photo" src={heroPhoto} alt="" />
+        {season.winterBackground ? (
+          <div className="hero-slides">
+            <img
+              className="hero-photo hero-photo-original"
+              src={heroPhotos.original}
+              alt=""
+              fetchPriority="low"
+            />
+            <img
+              className="hero-photo hero-photo-light"
+              src={heroPhotos.lightSnow}
+              alt=""
+              decoding="async"
+              fetchPriority="low"
+            />
+            <img
+              className="hero-photo hero-photo-heavy"
+              src={heroPhotos.heavySnow}
+              alt=""
+              decoding="async"
+              fetchPriority="high"
+            />
+          </div>
+        ) : (
+          <img className="hero-photo" src={heroPhotos.original} alt="" fetchPriority="high" />
+        )}
         <div className="hero-shade" />
       </div>
       <div className="story">

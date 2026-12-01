@@ -77,7 +77,7 @@ export default function App() {
       <a className="skip" href="#innehall">
         Hoppa till innehållet
       </a>
-      <Header lunchDate={lunch?.date} />
+      <Header />
       <main id="innehall">
         <div id="top" />
         <Hero />

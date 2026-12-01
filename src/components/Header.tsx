@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
-import { formatLunchDay, formatLunchDayShort } from "../format";
+import { useEffect, useState, type CSSProperties } from "react";
+import { season } from "../season";
 
-type HeaderProps = {
-  lunchDate?: string | null;
-};
+function BannerText() {
+  return (
+    <>
+      <span aria-hidden="true">❄️ </span>
+      {season.bannerText}
+    </>
+  );
+}
 
-export function Header({ lunchDate }: HeaderProps) {
-  const day = lunchDate ? formatLunchDay(lunchDate) : "6 november";
-  const shortDay = lunchDate ? formatLunchDayShort(lunchDate) : "6 nov";
+export function Header() {
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -32,18 +35,18 @@ export function Header({ lunchDate }: HeaderProps) {
     <header className={solid ? "header header--solid" : "header"}>
       <div className="wrap header-inner">
         <a className="wordmark" href="#top">
-          <span className="wordmark-name">Grannlunch</span>
+          <span className="wordmark-name">
+            Grannlunch
+            {season.santaHat ? <SantaHat /> : null}
+          </span>
           <span className="wordmark-place">Björkhaga</span>
         </a>
         <a className="header-news" href="#nasta">
           <span className="header-news-full">
-            <span aria-hidden="true">🎉 </span>
-            Premiären avklarad – nästa lunch {day}!{" "}
-            <span aria-hidden="true">→</span>
+            <BannerText />
           </span>
           <span className="header-news-short">
-            <span aria-hidden="true">🎉 </span>
-            Premiären avklarad · {shortDay} nästa
+            <BannerText />
           </span>
         </a>
         <nav className="nav" aria-label="Sidans avsnitt">
@@ -52,5 +55,20 @@ export function Header({ lunchDate }: HeaderProps) {
         </nav>
       </div>
     </header>
+  );
+}
+
+function SantaHat() {
+  return (
+    <svg
+      className="santa-hat"
+      style={{ "--santa-down": `${season.santaHatDown}px` } as CSSProperties}
+      viewBox="0 0 70 60"
+      aria-hidden="true"
+    >
+      <path fill="#c62828" d="M14 50C22 34 28 18 33 12c7 8 17 22 25 38H14z" />
+      <circle cx="31" cy="13" r="7.2" fill="#fffdf8" />
+      <rect x="8" y="46" width="54" height="11" rx="5.5" fill="#fffdf8" />
+    </svg>
   );
 }
