@@ -8,8 +8,8 @@ export function PremiereNote() {
         </h2>
         <p>
           Första grannlunchen blev en riktigt trevlig start, med god mat, nya
-          bekantskaper och mersmak på fler luncher. Nu är nästa tillfälle
-          planerat – hoppas vi ses!
+          bekantskaper och mersmak på fler luncher. Nu är bollen i rullning
+          efter flera luncher, och nästa tillfälle är planerat – hoppas vi ses!
         </p>
       </div>
     </section>
