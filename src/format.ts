@@ -13,6 +13,16 @@ export function formatLunchDate(isoDate: string): string {
   return formatted.charAt(0).toLocaleUpperCase("sv-SE") + formatted.slice(1);
 }
 
+export function formatLunchWeekday(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return new Intl.DateTimeFormat("sv-SE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(date);
+}
+
 export function formatLunchDay(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   const date = new Date(year, month - 1, day);

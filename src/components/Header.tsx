@@ -1,16 +1,20 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { formatLunchWeekday } from "../format";
 import { season } from "../season";
 
-function BannerText() {
+function BannerText({ lunchDate }: { lunchDate?: string | null }) {
+  const when = lunchDate ? formatLunchWeekday(lunchDate) : null;
+
   return (
     <>
       <span aria-hidden="true">❄️ </span>
-      {season.bannerText}
+      Nästa Grannlunch
+      {when ? ` – ${when}!` : null}
     </>
   );
 }
 
-export function Header() {
+export function Header({ lunchDate }: { lunchDate?: string | null }) {
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -43,10 +47,10 @@ export function Header() {
         </a>
         <a className="header-news" href="#nasta">
           <span className="header-news-full">
-            <BannerText />
+            <BannerText lunchDate={lunchDate} />
           </span>
           <span className="header-news-short">
-            <BannerText />
+            <BannerText lunchDate={lunchDate} />
           </span>
         </a>
         <nav className="nav" aria-label="Sidans avsnitt">

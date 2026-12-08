@@ -9,6 +9,4 @@ export const season = {
    * Högre tal sänker luvan. 6 är en liten sänkning.
    */
   santaHatDown: 6,
-  /** Text i bannern som länkar till nästa lunch. */
-  bannerText: "Nästa Grannlunch – fredag 4 december!",
 } as const;
